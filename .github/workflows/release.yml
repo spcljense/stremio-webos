@@ -1,9 +1,20 @@
 name: Release
 
+run-name: Release ${{ inputs.version || github.ref_name }}
+
 on:
+  # Keep tag-push releases working for existing automation.
   push:
     tags:
       - 'v*'
+
+  # Also allow a release to be created by entering a version in Actions.
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version without the v prefix (for example 1.1.8)"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -13,31 +24,60 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout source
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
-      - name: Get version
-        id: version
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+      - name: Resolve and validate release version
+        id: release_meta
+        shell: bash
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+
+          if [[ "$EVENT_NAME" == "workflow_dispatch" ]]; then
+            VERSION="$INPUT_VERSION"
+            if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::Invalid version '$VERSION'. Use a version such as 1.1.8."
+              exit 1
+            fi
+            TAG="v$VERSION"
+
+            if git ls-remote --exit-code --tags origin "refs/tags/$TAG" >/dev/null 2>&1; then
+              echo "::error::Tag '$TAG' already exists. Choose a new version."
+              exit 1
+            fi
+          else
+            TAG="$REF_NAME"
+            VERSION="${TAG#v}"
+            if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][0-9A-Za-z.-]+)?$ ]]; then
+              echo "::error::Tag '$TAG' is not a supported release version."
+              exit 1
+            fi
+          fi
+
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "Building release $TAG (package version $VERSION)"
 
       - name: Set package version
+        env:
+          VERSION: ${{ steps.release_meta.outputs.version }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
+          set -euo pipefail
+          jq --arg v "$VERSION" '.version = $v' app/appinfo.json > app/appinfo.json.tmp
+          mv app/appinfo.json.tmp app/appinfo.json
 
-          jq --arg v "$VERSION" \
-            '.version = $v' \
-            app/appinfo.json > appinfo.tmp
-
-          mv appinfo.tmp app/appinfo.json
-
-          jq --arg v "$VERSION" \
-            '.version = $v' \
-            service/package.json > package.tmp
-
-          mv package.tmp service/package.json
+          jq --arg v "$VERSION" '.version = $v' service/package.json > service/package.json.tmp
+          mv service/package.json.tmp service/package.json
 
       - name: Install webOS CLI
         run: |
-          npm install -g @webos-tools/cli
+          npm install --global @webos-tools/cli
           ares-config --profile tv
           ares -V
 
@@ -45,43 +85,52 @@ jobs:
         run: make package
 
       - name: Verify package
+        env:
+          VERSION: ${{ steps.release_meta.outputs.version }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
+          set -euo pipefail
           IPK="io.strem.webos_${VERSION}_all.ipk"
-
-          test -f "$IPK"
+          test -s "$IPK"
           ares-package -i "$IPK"
           ares-package -I "$IPK"
-      
+
       - name: Generate Homebrew manifest
+        env:
+          VERSION: ${{ steps.release_meta.outputs.version }}
         run: |
-          VERSION="${{ steps.version.outputs.version }}"
+          set -euo pipefail
           IPK="io.strem.webos_${VERSION}_all.ipk"
+          SHA256="$(sha256sum "$IPK" | cut -d' ' -f1)"
+          SIZE="$(stat --format=%s "$IPK")"
 
-          SHA256=$(sha256sum "$IPK" | cut -d' ' -f1)
-          SIZE=$(stat --format=%s "$IPK")
-
-          cat > manifest.json << EOF2
+          cat > manifest.json <<EOF
           {
             "id": "io.strem.webos",
-            "version": "${VERSION}",
+            "version": "$VERSION",
             "type": "web",
             "title": "Stremio",
             "appDescription": "Standalone optimized Stremio build for LG webOS TVs.",
             "iconUri": "https://raw.githubusercontent.com/spcljense/stremio-webos/main/app/icon.png",
             "sourceUrl": "https://github.com/spcljense/stremio-webos",
             "rootRequired": false,
-            "ipkUrl": "${IPK}",
+            "ipkUrl": "io.strem.webos_${VERSION}_all.ipk",
             "ipkHash": {
-              "sha256": "${SHA256}"
+              "sha256": "$SHA256"
             },
-            "ipkSize": ${SIZE}
+            "ipkSize": $SIZE
           }
-          EOF2
+          EOF
+
+          jq -e --arg v "$VERSION" --arg h "$SHA256" '.version == $v and .ipkHash.sha256 == $h' manifest.json >/dev/null
 
       - name: Create GitHub release
         uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ steps.release_meta.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: ${{ steps.release_meta.outputs.tag }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
           files: |
-            io.strem.webos_${{ steps.version.outputs.version }}_all.ipk
+            io.strem.webos_${{ steps.release_meta.outputs.version }}_all.ipk
             manifest.json
