@@ -14,55 +14,55 @@
         }
     </script>
     <script defer src="skip-segments.js?v=1"></script>
+    <script defer src="source-screen-compat.js?v=1"></script>
     <script defer src="runtime.js?v=skip-fix-1"></script>
     <script defer src="main.js"></script>
     <script defer src="service.js"></script>
     <script defer src="webOSTV.js"></script>
     <link rel="stylesheet" href="layout-overlap-fix.css">
 <style>
-  /* Inter Medium is supplied by the user as frontend-webos/inter.ttf. */
+  /* Source Sans 3 Medium for native WebVTT / embedded text-track subtitles. */
   @font-face {
-    font-family: 'Inter';
-    src: url('./inter.ttf') format('truetype');
+    font-family: 'Source Sans 3';
+    src: url('./SourceSans3-Medium.ttf') format('truetype');
     font-style: normal;
     font-weight: 500;
     font-display: swap;
   }
 
-  /* Use Inter for native WebVTT / embedded text-track subtitles. */
   video::cue {
-    font-family: 'Inter', sans-serif !important;
+    font-family: 'Source Sans 3', sans-serif !important;
     font-weight: 500 !important;
   }
 
   /* === SLEEK SOURCE SELECTION SCREEN === */
   /* When the streams view is active, collapse the top header to a compact title bar */
-  div:has(> div[class*="streams-"]) div[class*="item-preview-"],
-  div[class*="streams-"] ~ div[class*="item-preview-"],
-  .page-jI4PO:has(.streams-ky0iI) .item-preview-nq13h {
+  .page-jI4PO.stremio-source-screen div[class*="item-preview-"],
+  .page-jI4PO.stremio-source-screen div[class*="streams-"] ~ div[class*="item-preview-"],
+  .page-jI4PO.stremio-source-screen .item-preview-nq13h {
     height: 13vh !important;
     padding-bottom: 0 !important;
   }
 
   /* Hide the redundant synopsis and cast list on the source selection screen */
-  .page-jI4PO:has(.streams-ky0iI) .description-ohb1N,
-  .page-jI4PO:has(.streams-ky0iI) .cast-Iq4eA {
+  .page-jI4PO.stremio-source-screen .description-ohb1N,
+  .page-jI4PO.stremio-source-screen .cast-Iq4eA {
     display: none !important;
   }
 
   /* Make the title and meta badges fit neatly on one line */
-  .page-jI4PO:has(.streams-ky0iI) .info-container-iIxop {
+  .page-jI4PO.stremio-source-screen .info-container-iIxop {
     width: 90% !important;
     padding-top: 1.5rem !important;
     padding-bottom: 0 !important;
   }
-  .page-jI4PO:has(.streams-ky0iI) .title-Y5wf0 {
+  .page-jI4PO.stremio-source-screen .title-Y5wf0 {
     font-size: 2.6rem !important;
     margin-bottom: 0.2rem !important;
   }
 
   /* Dim the background image on the source screen to free GPU texture load */
-  .page-jI4PO:has(.streams-ky0iI) .background-container-D9GP9 {
+  .page-jI4PO.stremio-source-screen .background-container-D9GP9 {
     opacity: 0.18 !important;
   }
 
