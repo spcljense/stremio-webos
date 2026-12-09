@@ -121,26 +121,9 @@
             return null;
         }
 
-        /* Keep spatial-navigation geometry in sync with layout changes.
-           A single observer handles source-screen state and relayout scheduling.
-           Avoid relayout on every key press: it creates unnecessary nav-id mutations. */
-        var relayoutTimer = null;
-
-        function relayout() {
-            try {
-                var el = document.querySelector('[nav-id]');
-                if (el) el.setAttribute('nav-id', el.getAttribute('nav-id'));
-            } catch (e) {}
-        }
-
-        function scheduleRelayout() {
-            if (relayoutTimer !== null) clearTimeout(relayoutTimer);
-            relayoutTimer = setTimeout(function () {
-                relayoutTimer = null;
-                relayout();
-            }, 80);
-        }
-        window.__stremioRelayout = scheduleRelayout;
+        /* Only mirror source-screen state into a CSS class.
+           Do not mutate nav-id: that can retrigger observers and destabilize
+           webOS 5 spatial navigation. */
 
         function updatePage(page) {
             if (!page || page.nodeType !== 1) return;
@@ -148,7 +131,6 @@
             if (page.classList.contains(ACTIVE_CLASS) !== active) {
                 if (active) page.classList.add(ACTIVE_CLASS);
                 else page.classList.remove(ACTIVE_CLASS);
-                scheduleRelayout();
             }
         }
 
