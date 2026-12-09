@@ -150,6 +150,16 @@
                 }
                 for (var i = 0; i < mutations.length; i += 1) {
                     var mutation = mutations[i];
+
+                    /* Ignore unrelated class churn across the app. Only a
+                       change to the stream-list class can affect this layout. */
+                    if (mutation.type === 'attributes') {
+                        if (matches(mutation.target, STREAMS_SELECTOR)) {
+                            addPage(findPage(mutation.target));
+                        }
+                        continue;
+                    }
+
                     addPage(findPage(mutation.target));
                     if (mutation.type === 'childList') {
                         for (var j = 0; j < mutation.addedNodes.length; j += 1) {
