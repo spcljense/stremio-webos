@@ -36,9 +36,11 @@
   }
 
   /* === SLEEK SOURCE SELECTION SCREEN === */
-  /* Chromium 68 lacks the relational selector;  the existing page receives a state class
-     from the inline observer below when the streams view is present. */
-  .page-jI4PO.stremio-source-screen div[class*="item-preview-"] {
+  /* Chromium 68 has no :has(). The inline observer below toggles this class
+     on the existing page element while the stream list is present. */
+  .page-jI4PO.stremio-source-screen div[class*="item-preview-"],
+  div[class*="streams-"] ~ div[class*="item-preview-"],
+  .page-jI4PO.stremio-source-screen .item-preview-nq13h {
     height: 13vh !important;
     padding-bottom: 0 !important;
   }
@@ -97,74 +99,114 @@
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
 
-<script>
-/* Chromium 68 / webOS 5 compatibility for the source-selection layout.
- * Keep this in index.html so the source tree gains no extra runtime file.
- */
-(function () {
-    'use strict';
+    <script>
+    /* Chromium 68 / webOS 5: replace the unsupported :has() state selector.
+       Observe child and class changes because React may mount the stream list
+       or add its class after the containing page has already been rendered. */
+    (function () {
+        'use strict';
 
-    var PAGE_SELECTOR = '.page-jI4PO';
-    var STREAMS_SELECTOR = '.streams-ky0iI';
-    var ACTIVE_CLASS = 'stremio-source-screen';
+        var PAGE_SELECTOR = '.page-jI4PO';
+        var STREAMS_SELECTOR = '.streams-ky0iI';
+        var ACTIVE_CLASS = 'stremio-source-screen';
 
-    function findPage(node) {
-        while (node && node.nodeType === 1) {
-            if (node.matches && node.matches(PAGE_SELECTOR)) return node;
-            node = node.parentNode;
+        function matches(element, selector) {
+            var fn = element && (element.matches || element.msMatchesSelector || element.webkitMatchesSelector);
+            return !!(fn && fn.call(element, selector));
         }
-        return null;
-    }
 
-    function updatePage(page) {
-        if (!page || page.nodeType !== 1) return;
-        var active = !!page.querySelector(STREAMS_SELECTOR);
-        if (page.classList.contains(ACTIVE_CLASS) !== active) {
-            page.classList.toggle(ACTIVE_CLASS, active);
-        }
-    }
-
-    function updateAllPages() {
-        var pages = document.querySelectorAll(PAGE_SELECTOR);
-        for (var i = 0; i < pages.length; i += 1) updatePage(pages[i]);
-    }
-
-    function start() {
-        updateAllPages();
-        if (!document.documentElement || !window.MutationObserver) return;
-
-        var observer = new MutationObserver(function (mutations) {
-            var pages = [];
-            function addPage(page) {
-                if (page && pages.indexOf(page) === -1) pages.push(page);
+        function findPage(node) {
+            while (node && node.nodeType === 1) {
+                if (matches(node, PAGE_SELECTOR)) return node;
+                node = node.parentNode;
             }
-            for (var i = 0; i < mutations.length; i += 1) {
-                var mutation = mutations[i];
-                addPage(findPage(mutation.target));
-                for (var j = 0; j < mutation.addedNodes.length; j += 1) {
-                    var added = mutation.addedNodes[j];
-                    if (added.nodeType !== 1) continue;
-                    if (added.matches && added.matches(PAGE_SELECTOR)) addPage(added);
-                    addPage(findPage(added));
-                    if (added.querySelectorAll) {
-                        var nested = added.querySelectorAll(PAGE_SELECTOR);
-                        for (var k = 0; k < nested.length; k += 1) addPage(nested[k]);
+            return null;
+        }
+
+        /* Spatial navigation measures every focusable only when its [nav-id]
+           attribute mutates. Our CSS overrides (source screen, posters) resize
+           elements after that, so cached positions go stale and the D-pad jumps
+           to the wrong item. Re-setting an unchanged [nav-id] queues a mutation
+           record, which makes the navigation re-measure ALL focusables. */
+        function relayout() {
+            try {
+                var el = document.querySelector('[nav-id]');
+                if (el) el.setAttribute('nav-id', el.getAttribute('nav-id'));
+            } catch (e) {}
+        }
+        window.__stremioRelayout = relayout;
+
+        function relayoutSoon() {
+            relayout();
+            setTimeout(relayout, 120);
+            setTimeout(relayout, 400);
+            setTimeout(relayout, 1000);
+        }
+
+        function updatePage(page) {
+            if (!page || page.nodeType !== 1) return;
+            var active = !!page.querySelector(STREAMS_SELECTOR);
+            if (page.classList.contains(ACTIVE_CLASS) !== active) {
+                if (active) page.classList.add(ACTIVE_CLASS);
+                else page.classList.remove(ACTIVE_CLASS);
+                relayoutSoon();
+            }
+        }
+
+        /* Capture phase on window runs before the navigation's document-level
+           keydown handler; the queued mutation is delivered as a microtask
+           right after this listener returns, i.e. before navigation moves. */
+        window.addEventListener('keydown', function (e) {
+            var k = e.keyCode;
+            if ((k >= 37 && k <= 40) || k === 13 || k === 4 || k === 5 || k === 29460 || k === 29461) relayout();
+        }, true);
+
+        function updateAllPages() {
+            var pages = document.querySelectorAll(PAGE_SELECTOR);
+            for (var i = 0; i < pages.length; i += 1) updatePage(pages[i]);
+        }
+
+        function start() {
+            updateAllPages();
+            if (!document.documentElement || !window.MutationObserver) return;
+
+            var observer = new MutationObserver(function (mutations) {
+                var affected = [];
+                function addPage(page) {
+                    if (page && affected.indexOf(page) === -1) affected.push(page);
+                }
+                for (var i = 0; i < mutations.length; i += 1) {
+                    var mutation = mutations[i];
+                    addPage(findPage(mutation.target));
+                    if (mutation.type === 'childList') {
+                        for (var j = 0; j < mutation.addedNodes.length; j += 1) {
+                            var added = mutation.addedNodes[j];
+                            if (added.nodeType !== 1) continue;
+                            addPage(findPage(added));
+                            if (added.querySelectorAll) {
+                                var nested = added.querySelectorAll(PAGE_SELECTOR);
+                                for (var k = 0; k < nested.length; k += 1) addPage(nested[k]);
+                            }
+                        }
                     }
                 }
-            }
-            for (var n = 0; n < pages.length; n += 1) updatePage(pages[n]);
-        });
+                for (var n = 0; n < affected.length; n += 1) updatePage(affected[n]);
+            });
 
-        observer.observe(document.documentElement, { childList: true, subtree: true });
-    }
+            observer.observe(document.documentElement, {
+                childList: true,
+                subtree: true,
+                attributes: true,
+                attributeFilter: ['class']
+            });
+        }
 
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', start);
-    } else {
-        start();
-    }
-}());
-</script>
-
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', start);
+        } else {
+            start();
+        }
+    }());
+    </script>
 </body>
 </html>

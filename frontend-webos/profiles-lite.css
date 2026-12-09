@@ -61,7 +61,7 @@
     flex-direction: row;
     justify-content: center;
     align-items: flex-start;
-    gap: 4rem;
+    /* flex "gap" needs Chromium 84; webOS 5 (Chromium 68) ignores it. See sibling-margin rule below. */
     overflow: visible;
 }
 
@@ -497,4 +497,9 @@
 /* TEST: remove navbar right-side gradient/shadow */
 .navbar-NNb1c .background-xaXYe::after {
     display: none !important;
+}
+
+/* Chromium 68 (webOS 5): replacement for `gap: 4rem` on .profiles-lite-list */
+.profiles-lite-list > .profiles-lite-button.button-FYnSC + .profiles-lite-button.button-FYnSC {
+    margin-left: 4rem !important;
 }
