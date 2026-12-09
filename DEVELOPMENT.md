@@ -64,3 +64,18 @@ make package   # build + create IPK
 make restart   # close + relaunch on TV
 make clean     # remove all build artifacts
 ```
+
+
+### Legacy webOS CSS compatibility
+
+LG webOS 5 uses Chromium 68, which does not support the CSS `:has()` relational
+pseudo-class. Do not use `:has()` in the shipped frontend. For the compact source
+selection layout, `source-screen-compat.js` mirrors the presence of the streams
+container onto the page root as `stremio-source-screen`; `index.html` styles that
+class instead. The observer watches child-list changes only and does not poll.
+
+## Release 1.1.7 notes
+
+- Subtitle WebVTT cues use the bundled Source Sans 3 Medium font (`frontend-webos/SourceSans3-Medium.ttf`).
+- The existing subtitle-size control remains unchanged.
+- Chromium 68 source-screen styling uses `source-screen-compat.js` instead of CSS `:has()`.
