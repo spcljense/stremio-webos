@@ -19,7 +19,6 @@
     <script defer src="service.js"></script>
     <script defer src="webOSTV.js"></script>
     <link rel="stylesheet" href="layout-overlap-fix.css">
-    <script defer src="navigation-relayout.js?v=1"></script>
 <style>
   @font-face {
     font-family: 'Source Sans 3';
@@ -122,25 +121,26 @@
             return null;
         }
 
-        /* Spatial navigation measures every focusable only when its [nav-id]
-           attribute mutates. Our CSS overrides (source screen, posters) resize
-           elements after that, so cached positions go stale and the D-pad jumps
-           to the wrong item. Re-setting an unchanged [nav-id] queues a mutation
-           record, which makes the navigation re-measure ALL focusables. */
+        /* Keep spatial-navigation geometry in sync with layout changes.
+           A single observer handles source-screen state and relayout scheduling.
+           Avoid relayout on every key press: it creates unnecessary nav-id mutations. */
+        var relayoutTimer = null;
+
         function relayout() {
             try {
                 var el = document.querySelector('[nav-id]');
                 if (el) el.setAttribute('nav-id', el.getAttribute('nav-id'));
             } catch (e) {}
         }
-        window.__stremioRelayout = relayout;
 
-        function relayoutSoon() {
-            relayout();
-            setTimeout(relayout, 120);
-            setTimeout(relayout, 400);
-            setTimeout(relayout, 1000);
+        function scheduleRelayout() {
+            if (relayoutTimer !== null) clearTimeout(relayoutTimer);
+            relayoutTimer = setTimeout(function () {
+                relayoutTimer = null;
+                relayout();
+            }, 80);
         }
+        window.__stremioRelayout = scheduleRelayout;
 
         function updatePage(page) {
             if (!page || page.nodeType !== 1) return;
@@ -148,17 +148,9 @@
             if (page.classList.contains(ACTIVE_CLASS) !== active) {
                 if (active) page.classList.add(ACTIVE_CLASS);
                 else page.classList.remove(ACTIVE_CLASS);
-                relayoutSoon();
+                scheduleRelayout();
             }
         }
-
-        /* Capture phase on window runs before the navigation's document-level
-           keydown handler; the queued mutation is delivered as a microtask
-           right after this listener returns, i.e. before navigation moves. */
-        window.addEventListener('keydown', function (e) {
-            var k = e.keyCode;
-            if ((k >= 37 && k <= 40) || k === 13 || k === 4 || k === 5 || k === 29460 || k === 29461) relayout();
-        }, true);
 
         function updateAllPages() {
             var pages = document.querySelectorAll(PAGE_SELECTOR);
