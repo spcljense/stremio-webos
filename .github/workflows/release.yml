@@ -81,6 +81,9 @@ jobs:
           ares-config --profile tv
           ares -V
 
+      - name: Clean generated build artifacts
+        run: make clean
+
       - name: Build package
         run: make package
 
