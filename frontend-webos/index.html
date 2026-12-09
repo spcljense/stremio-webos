@@ -14,32 +14,31 @@
         }
     </script>
     <script defer src="skip-segments.js?v=1"></script>
-    <script defer src="source-screen-compat.js?v=1"></script>
     <script defer src="runtime.js?v=skip-fix-1"></script>
     <script defer src="main.js"></script>
     <script defer src="service.js"></script>
     <script defer src="webOSTV.js"></script>
     <link rel="stylesheet" href="layout-overlap-fix.css">
 <style>
-  /* Source Sans 3 Medium for native WebVTT / embedded text-track subtitles. */
+  /* Inter Medium is supplied by the user as frontend-webos/inter.ttf. */
   @font-face {
-    font-family: 'Source Sans 3';
-    src: url('./SourceSans3-Medium.ttf') format('truetype');
+    font-family: 'Inter';
+    src: url('./inter.ttf') format('truetype');
     font-style: normal;
     font-weight: 500;
     font-display: swap;
   }
 
+  /* Use Inter for native WebVTT / embedded text-track subtitles. */
   video::cue {
-    font-family: 'Source Sans 3', sans-serif !important;
+    font-family: 'Inter', sans-serif !important;
     font-weight: 500 !important;
   }
 
   /* === SLEEK SOURCE SELECTION SCREEN === */
-  /* When the streams view is active, collapse the top header to a compact title bar */
-  .page-jI4PO.stremio-source-screen div[class*="item-preview-"],
-  .page-jI4PO.stremio-source-screen div[class*="streams-"] ~ div[class*="item-preview-"],
-  .page-jI4PO.stremio-source-screen .item-preview-nq13h {
+  /* Chromium 68 lacks the relational selector;  the existing page receives a state class
+     from the inline observer below when the streams view is present. */
+  .page-jI4PO.stremio-source-screen div[class*="item-preview-"] {
     height: 13vh !important;
     padding-bottom: 0 !important;
   }
@@ -97,5 +96,75 @@
 <body>
     <noscript>You need to enable JavaScript to run this app.</noscript>
     <div id="root"></div>
+
+<script>
+/* Chromium 68 / webOS 5 compatibility for the source-selection layout.
+ * Keep this in index.html so the source tree gains no extra runtime file.
+ */
+(function () {
+    'use strict';
+
+    var PAGE_SELECTOR = '.page-jI4PO';
+    var STREAMS_SELECTOR = '.streams-ky0iI';
+    var ACTIVE_CLASS = 'stremio-source-screen';
+
+    function findPage(node) {
+        while (node && node.nodeType === 1) {
+            if (node.matches && node.matches(PAGE_SELECTOR)) return node;
+            node = node.parentNode;
+        }
+        return null;
+    }
+
+    function updatePage(page) {
+        if (!page || page.nodeType !== 1) return;
+        var active = !!page.querySelector(STREAMS_SELECTOR);
+        if (page.classList.contains(ACTIVE_CLASS) !== active) {
+            page.classList.toggle(ACTIVE_CLASS, active);
+        }
+    }
+
+    function updateAllPages() {
+        var pages = document.querySelectorAll(PAGE_SELECTOR);
+        for (var i = 0; i < pages.length; i += 1) updatePage(pages[i]);
+    }
+
+    function start() {
+        updateAllPages();
+        if (!document.documentElement || !window.MutationObserver) return;
+
+        var observer = new MutationObserver(function (mutations) {
+            var pages = [];
+            function addPage(page) {
+                if (page && pages.indexOf(page) === -1) pages.push(page);
+            }
+            for (var i = 0; i < mutations.length; i += 1) {
+                var mutation = mutations[i];
+                addPage(findPage(mutation.target));
+                for (var j = 0; j < mutation.addedNodes.length; j += 1) {
+                    var added = mutation.addedNodes[j];
+                    if (added.nodeType !== 1) continue;
+                    if (added.matches && added.matches(PAGE_SELECTOR)) addPage(added);
+                    addPage(findPage(added));
+                    if (added.querySelectorAll) {
+                        var nested = added.querySelectorAll(PAGE_SELECTOR);
+                        for (var k = 0; k < nested.length; k += 1) addPage(nested[k]);
+                    }
+                }
+            }
+            for (var n = 0; n < pages.length; n += 1) updatePage(pages[n]);
+        });
+
+        observer.observe(document.documentElement, { childList: true, subtree: true });
+    }
+
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', start);
+    } else {
+        start();
+    }
+}());
+</script>
+
 </body>
 </html>
