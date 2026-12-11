@@ -20,7 +20,7 @@
     "package": "qrcode-generator",
     "version": "1.4.4",
     "file": "frontend-webos/qrcode-generator.js",
-    "sha256": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
+    "sha256": "f7f86f07dd23427e3bc84620905a81de354f7de5f24ae618eee839b8ce738b9e",
     "source": "https://github.com/kazuhikoarase/qrcode-generator/tree/js1.4.4",
     "license": "MIT"
   }
