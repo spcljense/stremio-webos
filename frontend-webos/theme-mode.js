@@ -13,18 +13,23 @@
     var KEY = "stremio-webos-oled-black";
 
     function create(storage, document) {
+        var state = null;
         function enabled() {
-            try { return storage && storage.getItem(KEY) === "1"; } catch (_) { return false; }
+            if (state !== null) return state;
+            try { return !!(storage && storage.getItem(KEY) === "1"); } catch (_) { return false; }
         }
         function apply() {
-            if (!document || !document.documentElement) return;
-            var classes = document.documentElement.classList;
-            if (enabled()) classes.add("stremio-oled-black");
-            else classes.remove("stremio-oled-black");
+            try {
+                if (!document || !document.documentElement || !document.documentElement.classList) return;
+                var classes = document.documentElement.classList;
+                if (enabled()) classes.add("stremio-oled-black");
+                else classes.remove("stremio-oled-black");
+            } catch (_) {}
         }
         return {
             isOledBlack: enabled,
             set: function (value) {
+                state = !!value;
                 try { if (storage) storage.setItem(KEY, value ? "1" : "0"); } catch (_) {}
                 apply();
             },
@@ -32,7 +37,7 @@
                 apply();
                 if (win && win.addEventListener) {
                     win.addEventListener("storage", function (event) {
-                        if (event.key === KEY) apply();
+                        if (event.key === KEY) { state = null; apply(); }
                     });
                 }
             },

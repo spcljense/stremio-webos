@@ -42,10 +42,13 @@ function normalizeRatings(payload) {
     list.forEach(function (item) {
         if (!item || typeof item.source !== "string") return;
         var source = item.source.toLowerCase().replace(/[^a-z]/g, "");
-        if (source === "tomatoesaudience" || source === "audience") source = "popcorn";
+        if (source === "tomatoesaudience" || source === "audience" || source === "audiencescore") source = "popcorn";
         if (source === "mal") source = "myanimelist";
+        if (source === "rottentomatoes") source = "tomatoes";
+        if (source === "themoviedb") source = "tmdb";
         if (sources.indexOf(source) < 0 || seen[source]) return;
         var raw = source === "mdblist" ? (item.score !== undefined && item.score !== null ? item.score : item.value) : item.value;
+        if (raw === null || raw === undefined || raw === "") return;
         var value = typeof raw === "number" ? raw : Number(raw);
         var max = maxima[source] || 100;
         if (!isFinite(value) || value < 0 || value > max) return;

@@ -20,7 +20,7 @@
 
 .profile-lite-nav[focused],
 .profile-lite-nav:hover {
-    background-color: #2a2a2d;
+    background-color: #232326;
     opacity: 1;
 }
 
@@ -384,7 +384,7 @@
     margin: 0.3125rem;
     border-radius: 1rem;
     border: 0.2rem solid transparent;
-    background: #2a2a2d;
+    background: #232326;
     color: hsla(0,0%,100%,0.9);
     font-size: 1.75rem;
     font-weight: 600;
@@ -477,7 +477,7 @@
 
 .profile-lite-nav[focused],
 .profile-lite-nav:hover {
-    background: #2a2a2d !important;
+    background: #232326 !important;
     opacity: 1 !important;
 
     border: none !important;

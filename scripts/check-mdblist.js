@@ -28,6 +28,14 @@ assert.ok(/key\s*===\s*"tomatoes"\s*\?\s*"RT"/.test(ratingUi));
 assert.ok(/setAttribute\(\s*"aria-label",\s*label\s*\+\s*" rating "\s*\+\s*value\s*\)/.test(ratingUi));
 assert.ok(ratingCss.includes('.mdblist-rating-source[data-source="tomatoes"]::before'));
 assert.ok(ratingCss.includes('.mdblist-rating-source[data-source="tmdb"]'));
+assert.ok(ratingUi.includes("MutationObserver"), "badges must self-heal when Solid recreates the preview subtree");
+assert.ok(ratingUi.includes("imdb-icon-cqAlI"), "meta IMDb badge must be detected to avoid duplication");
+assert.ok(ratingUi.includes("metaSources"), "sources already shown by the meta must be skipped");
+assert.ok(!/Array\.isArray\(obj\.ratings\)/.test(ratingUi), "meta ratings data that the hero does not render must not suppress MDBList badges");
+assert.ok(ratingUi.includes("configuredFalseAt"), "missing key status must be retried, not cached forever");
+assert.ok(/rating\.value\s*===\s*null/.test(ratingUi), "null MDBList values must not render as 0");
+const ratingsHtml = fs.readFileSync(path.join(__dirname, "../frontend-webos/index.html"), "utf8");
+assert.strictEqual(ratingsHtml.split("mdblist-ratings.js?v=3").length - 1, 1, "updated ratings script must load once with a fresh cache key");
 assert.ok(settingsUi.includes('input.type = "text"'));
 assert.ok(settingsUi.includes('input.setAttribute("inputmode", "text")'));
 
@@ -88,6 +96,22 @@ async function main() {
         { source: "myanimelist", value: 8.6, max: 10 },
         { source: "mdblist", value: 88, max: 100 }
     ]);
+
+    const aliased = mdblist.normalizeRatings({
+        ratings: [
+            { source: "rottentomatoes", value: 91 },
+            { source: "audiencescore", value: 87 },
+            { source: "themoviedb", value: 84 },
+            { source: "tomatoes", value: 10 },
+            { source: "letterboxd", value: null },
+            { source: "metacriticuser", value: null }
+        ]
+    });
+    assert.deepStrictEqual(aliased, [
+        { source: "tomatoes", value: 91, max: 100 },
+        { source: "popcorn", value: 87, max: 100 },
+        { source: "tmdb", value: 84, max: 100 }
+    ], "source aliases must normalize and null values must be dropped");
 
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), "stremio-mdblist-check-"));
     const keyFile = path.join(dir, "mdblist-key.json");

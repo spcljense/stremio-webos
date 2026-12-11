@@ -358,6 +358,23 @@
                         settings: b,
                         updateSettings: v
                     } = m;
+                    const stremioRerender = () => {
+                        const a = g.animations();
+                        g.setAnimations(!a);
+                        setTimeout(() => g.setAnimations(a), 50);
+                    }, stremioAnimeLanguage = () => {
+                        try {
+                            return localStorage.getItem("stremio-webos-anime-audio-language");
+                        } catch (_) {
+                            return null;
+                        }
+                    }, stremioOledBlack = () => {
+                        try {
+                            return !!(window.StremioThemeMode && window.StremioThemeMode.isOledBlack());
+                        } catch (_) {
+                            return false;
+                        }
+                    };
                     return [{
                         label: null !== (n = null === (a = y()) || void 0 === a ? void 0 : a.email) && void 0 !== n ? n : c("ACCOUNT"),
                         icon: "person",
@@ -388,12 +405,12 @@
                         icon: "brightness",
                         options: [{
                             label: "Off",
-                            selected: () => !window.StremioThemeMode.isOledBlack(),
-                            onClick: () => window.StremioThemeMode.set(false)
+                            selected: () => { g.animations(); return !stremioOledBlack(); },
+                            onClick: () => { try { window.StremioThemeMode && window.StremioThemeMode.set(false); } catch (_) {} stremioRerender(); }
                         }, {
                             label: "On",
-                            selected: () => window.StremioThemeMode.isOledBlack(),
-                            onClick: () => window.StremioThemeMode.set(true)
+                            selected: () => { g.animations(); return stremioOledBlack(); },
+                            onClick: () => { try { window.StremioThemeMode && window.StremioThemeMode.set(true); } catch (_) {} stremioRerender(); }
                         }]
                     }, {
                         label: "MDBList",
@@ -466,12 +483,13 @@
                                     })
                                 })))
                             }, {
-                                label: "POSITION_FINE_TUNE",
+                                label: "Subtitle position fine-tune",
                                 options: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((e => ({
                                     label: 0 === e ? "0%" : e < 0 ? Math.abs(e) + "% DOWN" : e + "% UP",
-                                    selected: () => (parseInt(localStorage.getItem("stremio-webos-subtitle-position-fine-tune") || "0", 10) || 0) === e,
+                                    selected: () => { g.animations(); return (parseInt(localStorage.getItem("stremio-webos-subtitle-position-fine-tune") || "0", 10) || 0) === e; },
                                     onClick: () => {
                                         localStorage.setItem("stremio-webos-subtitle-position-fine-tune", String(e));
+                                        stremioRerender();
                                         v({ subtitlesPositionFineTune: e });
                                         window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(b().subtitlesSize, b().subtitlesOffset);
                                     }
@@ -507,9 +525,10 @@
                                 label: "SHADOW",
                                 options: ["off", "soft", "strong"].map((e => ({
                                     label: e.toUpperCase(),
-                                    selected: () => (localStorage.getItem("stremio-webos-subtitle-shadow") || "off") === e,
+                                    selected: () => { g.animations(); return (localStorage.getItem("stremio-webos-subtitle-shadow") || "off") === e; },
                                     onClick: () => {
                                         localStorage.setItem("stremio-webos-subtitle-shadow", e);
+                                        stremioRerender();
                                         v({ subtitlesShadow: e });
                                         window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(b().subtitlesSize, b().subtitlesOffset);
                                     }
@@ -567,12 +586,20 @@
                                 label: "Anime audio language",
                                 options: [{
                                     label: "Use default audio language",
-                                    selected: () => !b().animeAudioLanguage,
-                                    onClick: () => v({ animeAudioLanguage: null })
+                                    selected: () => { g.animations(); return !stremioAnimeLanguage(); },
+                                    onClick: () => {
+                                        try { localStorage.removeItem("stremio-webos-anime-audio-language"); } catch (_) {}
+                                        v({ animeAudioLanguage: null });
+                                        stremioRerender();
+                                    }
                                 }, ...u.map((({ label: e, code: t }) => ({
                                     label: e,
-                                    selected: () => b().animeAudioLanguage === t,
-                                    onClick: () => v({ animeAudioLanguage: t })
+                                    selected: () => { g.animations(); return stremioAnimeLanguage() === t; },
+                                    onClick: () => {
+                                        try { localStorage.setItem("stremio-webos-anime-audio-language", t); } catch (_) {}
+                                        v({ animeAudioLanguage: t });
+                                        stremioRerender();
+                                    }
                                 })))]
                             }]
                         }, {

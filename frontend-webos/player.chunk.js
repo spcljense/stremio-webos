@@ -469,6 +469,7 @@
                 g = n(6870),
                 b = n(8327),
                 m = n(1157);
+            const stremioCreateSignal = o.n5;
             n(9088), n(9946);
             const f = () => {
                 let e;
@@ -628,7 +629,7 @@
                     } = (0, u.B)(), c = (0, s.W6)(), {
                         settings: p,
                         updateSettings: g
-                    } = e, m = Array.from(Array(8).keys(), (e => .25 * e + .25)).reverse().map((e => ({
+                    } = e, [stremioCustomOptionRev, setStremioCustomOptionRev] = stremioCreateSignal(0), m = Array.from(Array(8).keys(), (e => .25 * e + .25)).reverse().map((e => ({
                         label: `x ${e}`,
                         selected: () => e === n.state().playbackSpeed,
                         onClick: () => n.setProp("playbackSpeed", e)
@@ -732,12 +733,13 @@
                                 }]
                             }, {
                                 disabled: () => null === Y() && null === C(),
-                                label: "POSITION_FINE_TUNE",
+                                label: "Subtitle position fine-tune",
                                 options: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((e => ({
                                     label: 0 === e ? "0%" : e < 0 ? Math.abs(e) + "% DOWN" : e + "% UP",
-                                    selected: () => (parseInt(localStorage.getItem("stremio-webos-subtitle-position-fine-tune") || "0", 10) || 0) === e,
+                                    selected: () => { stremioCustomOptionRev(); return (parseInt(localStorage.getItem("stremio-webos-subtitle-position-fine-tune") || "0", 10) || 0) === e; },
                                     onClick: () => {
                                         localStorage.setItem("stremio-webos-subtitle-position-fine-tune", String(e));
+                                        setStremioCustomOptionRev(stremioCustomOptionRev() + 1);
                                         g({ subtitlesPositionFineTune: e });
                                         window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(p().subtitlesSize, p().subtitlesOffset);
                                     }
@@ -747,9 +749,10 @@
                                 label: "SHADOW",
                                 options: ["off", "soft", "strong"].map((e => ({
                                     label: "off" === e ? "Off" : "soft" === e ? "Soft 1.2 px" : "Strong 1.8 px",
-                                    selected: () => (localStorage.getItem("stremio-webos-subtitle-shadow") || "off") === e,
+                                    selected: () => { stremioCustomOptionRev(); return (localStorage.getItem("stremio-webos-subtitle-shadow") || "off") === e; },
                                     onClick: () => {
                                         localStorage.setItem("stremio-webos-subtitle-shadow", e);
+                                        setStremioCustomOptionRev(stremioCustomOptionRev() + 1);
                                         g({ subtitlesShadow: e });
                                         window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(p().subtitlesSize, p().subtitlesOffset);
                                     }

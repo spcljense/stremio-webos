@@ -7,6 +7,7 @@
     "use strict";
 
     var MEMORY_PREFIX = "stremio-webos-track-choice:v1:";
+    var ANIME_AUDIO_LANGUAGE_KEY = "stremio-webos-anime-audio-language";
     var MEMORY_TTL = 30 * 24 * 60 * 60 * 1000;
     var LANGUAGE_ALIASES = {
         ara: "ar", chi: "zh", zho: "zh", cze: "cs", ces: "cs", dan: "da",
@@ -93,12 +94,33 @@
         });
     }
 
+    function animeAudioLanguage(storage) {
+        if (!storage) return null;
+        try {
+            return language(storage.getItem(ANIME_AUDIO_LANGUAGE_KEY));
+        } catch (_) {
+            return null;
+        }
+    }
+
+    function setAnimeAudioLanguage(storage, code) {
+        if (!storage) return false;
+        try {
+            code = language(code);
+            if (!code) storage.removeItem(ANIME_AUDIO_LANGUAGE_KEY);
+            else storage.setItem(ANIME_AUDIO_LANGUAGE_KEY, code);
+            return true;
+        } catch (_) {
+            return false;
+        }
+    }
+
     function context(storage, meta, settings, now) {
         settings = settings || {};
         var anime = isAnime(meta);
         var manualAudio = remembered(storage, meta, "audio", now);
         var manualSubtitle = remembered(storage, meta, "subtitle", now);
-        var animeAudio = anime ? language(settings.animeAudioLanguage) : null;
+        var animeAudio = anime ? language(settings.animeAudioLanguage) || animeAudioLanguage(storage) : null;
         return {
             seriesKey: seriesKey(meta),
             isAnime: anime,
@@ -137,6 +159,8 @@
     }
 
     return {
+        animeAudioLanguage: animeAudioLanguage,
+        setAnimeAudioLanguage: setAnimeAudioLanguage,
         context: context,
         isAnime: isAnime,
         matchTrackIndex: matchTrackIndex,

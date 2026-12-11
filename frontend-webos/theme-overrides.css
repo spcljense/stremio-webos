@@ -1,7 +1,7 @@
 :root {
-    --stremio-app-background: #0f0f0f;
-    --stremio-menu-surface: #212121;
-    --stremio-card-surface: #272727;
+    --stremio-app-background: #0b0b0b;
+    --stremio-menu-surface: #1a1a1a;
+    --stremio-card-surface: #202020;
 }
 
 html,
@@ -25,6 +25,21 @@ html.stremio-oled-black {
 #root [class*="popup-"],
 #root [role="dialog"],
 #root .overlay-setting-nlIkp .container-kOFqc {
+    background-color: var(--stremio-menu-surface) !important;
+}
+
+/* Settings uses the shared multi-column menu (.menu-wrO8D). That panel is
+   flex:none, so it is only as tall as its tallest column; painting only
+   the panel --stremio-menu-surface left the near-black page background
+   (#0b0b0b, 100vh) showing below it as a straight black bar. The settings
+   root element (.settings-jvCLz) is also the page inner container
+   (.inner-DXVjx: height:100% of the 100vh / 153.8vh page, overflow:hidden),
+   so painting that already-full-height element the same surface removes
+   the seam without touching the menu's height/flex sizing - the bundled
+   scroll columns keep their original layout and long lists still scroll.
+   Scoped to settings so the player menus reusing .menu-wrO8D are
+   unaffected. Chromium 68-safe plain CSS (no inset/:has/gap). */
+.settings-jvCLz {
     background-color: var(--stremio-menu-surface) !important;
 }
 
@@ -137,7 +152,7 @@ html.stremio-oled-black #root [class*="page-"] {
     padding: 2.5rem;
     border-radius: 0.8rem;
     color: rgba(255,255,255,0.95);
-    background: #212121;
+    background: #1a1a1a;
     box-shadow: 0 1rem 5rem rgba(0,0,0,0.65);
 }
 .mdblist-modal h2 { margin: 0 0 1rem; font-size: 2.1rem; }
@@ -151,7 +166,7 @@ html.stremio-oled-black #root [class*="page-"] {
     border: 0.15rem solid rgba(255,255,255,0.35);
     border-radius: 0.4rem;
     color: #ffffff;
-    background: #272727;
+    background: #202020;
     font: inherit;
 }
 .mdblist-modal-actions { display: flex; flex-flow: row wrap; justify-content: flex-end; margin-top: 1rem; }
@@ -162,10 +177,10 @@ html.stremio-oled-black #root [class*="page-"] {
     border: 0.15rem solid transparent;
     border-radius: 0.35rem;
     color: #ffffff;
-    background: #272727;
+    background: #202020;
     font: inherit;
 }
-.mdblist-modal-button.primary { background: #3a3a3a; border-color: rgba(255,255,255,0.45); }
+.mdblist-modal-button.primary { background: #303030; border-color: rgba(255,255,255,0.45); }
 .mdblist-modal-button[focused],
 .mdblist-modal-button:focus { outline: 0.2rem solid rgba(255,255,255,0.9); }
 .mdblist-modal-status { min-height: 1.5rem; opacity: 0.85; }

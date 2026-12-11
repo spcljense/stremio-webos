@@ -41,4 +41,15 @@ assert.ok(player.includes("manualSubtitleLanguage"));
 assert.ok(settings.includes("Anime audio language"));
 assert.ok(settings.includes("animeAudioLanguage"));
 assert.ok(video.includes("audioLanguages"));
+assert.strictEqual(preferences.setAnimeAudioLanguage(storage, "ja"), true);
+assert.strictEqual(preferences.animeAudioLanguage(storage), "ja");
+context = preferences.context(storage, anime, { audioLanguage: "en" }, 2000);
+assert.deepStrictEqual(context.audioLanguages, ["ja", "en"], "persisted anime language must be used when core settings lack the field (the remembered per-series entry above has already expired)");
+context = preferences.context(storage, regular, { audioLanguage: "en" }, 2000);
+assert.deepStrictEqual(context.audioLanguages, ["en"], "persisted anime language must not leak into non-anime titles");
+assert.strictEqual(preferences.setAnimeAudioLanguage(storage, null), true);
+assert.strictEqual(preferences.animeAudioLanguage(storage), null);
+assert.ok(settings.includes('localStorage.setItem("stremio-webos-anime-audio-language", t)'), "anime language option must persist to localStorage");
+assert.ok(settings.includes('localStorage.removeItem("stremio-webos-anime-audio-language")'), "anime default option must clear the persisted language");
+
 console.log("Anime audio preference and per-series next-episode track tests passed.");

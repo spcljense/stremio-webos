@@ -35,32 +35,32 @@
                     t: t
                 } = (0, d.B)(), n = (0, i.ze)();
                 return {
-                    types: () => e().types.map((({
+                    types: () => (((e() || {}).types) || []).map((({
                         deepLinks: e,
                         type: n,
                         selected: s
                     }) => ({
-                        value: e.discover,
+                        value: e && e.discover,
                         label: t(`TYPE_${n}`, n),
                         selected: s
                     }))),
-                    catalogs: () => e().catalogs.map((({
+                    catalogs: () => (((e() || {}).catalogs) || []).map((({
                         deepLinks: e,
                         selected: t,
                         ...s
                     }) => ({
-                        value: e.discover,
+                        value: e && e.discover,
                         label: n.name(s),
                         selected: t
                     }))),
-                    extra: () => e().extra.map((({
+                    extra: () => (((e() || {}).extra) || []).map((({
                         options: e
-                    }) => e.map((({
+                    }) => (e || []).map((({
                         value: e,
                         deepLinks: n,
                         selected: s
                     }) => ({
-                        value: n.discover,
+                        value: n && n.discover,
                         label: e ? t(e, e) : t("NONE"),
                         selected: s
                     })))))
@@ -120,7 +120,7 @@
                         } = n();
                         if (s && r && o) return d.loadCatalog(s, r, o, Object.entries(a));
                         if (r && !s && !o) {
-                            const t = d.selectable().types.find((e => e.type === r));
+                            const t = (((d.selectable() || {}).types) || []).find((e => e.type === r));
                             if (t) return e.navigate(t.deepLinks.discover)
                         }
                         d.load()
