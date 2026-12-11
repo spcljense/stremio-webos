@@ -36,6 +36,7 @@ assert.ok(settings.includes('onClick: () => window.StremioThemeMode.set(true)'))
 assert.ok(settings.includes('onClick: () => window.StremioMdblistSettings.openManual()'));
 assert.ok(main.includes('(0,x.q2)(i,"press",e.onPress)'), "remote OK must reach settings callbacks");
 assert.ok(main.includes('i.$$click=()=>{n(),e.onClick&&e.onClick()}'), "pointer click must reach settings callbacks");
+assert.ok(main.includes('D={theme:"default",animations:!1,backgroundBlur:!1}'), "animations must default off for webOS");
 
 const themeMode = require(path.join(root, "frontend-webos/theme-mode.js"));
 const saved = Object.create(null);
