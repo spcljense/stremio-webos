@@ -2793,10 +2793,6 @@
             window.StremioMdblistRatings &&
               window.StremioMdblistRatings.update(k, meta, c());
           }),
-          (0, z.k9)(v, function (meta) {
-            window.StremioMdblistRatings &&
-              window.StremioMdblistRatings.update(k, meta, c());
-          }),
           (0, r.Yr)(S, () => {
             var e;
             return null === (e = c()) || void 0 === e ? void 0 : e.name;

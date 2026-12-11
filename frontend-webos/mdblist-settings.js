@@ -87,6 +87,7 @@
 
   function openManual() {
     var ui = show("MDBList API key");
+    var manualDialog = dialog;
     var note = root.document.createElement("p");
     note.textContent =
       "Enter your key with the LG on-screen keyboard. It is stored locally on this TV.";
@@ -120,7 +121,9 @@
             if (root.StremioMdblistRatings)
               root.StremioMdblistRatings.refreshStatus();
             statusMessage(status, "Key saved on this TV.", false);
-            root.setTimeout(close, 900);
+            root.setTimeout(function () {
+              if (dialog === manualDialog) close();
+            }, 900);
           })
           .catch(function (error) {
             statusMessage(
@@ -179,6 +182,7 @@
 
   function openPhone() {
     var ui = show("Enter key with your phone");
+    var phoneDialog = dialog;
     var note = root.document.createElement("p");
     note.textContent =
       "Scan this code while your phone is on the same local network. The one-time link expires after five minutes.";
@@ -244,10 +248,13 @@
                   root.StremioMdblistRatings.refreshStatus();
                 statusMessage(
                   status,
-                  "Key saved. You can close this window.",
+                  "Key saved. Closing this window…",
                   false,
                 );
                 qr.hidden = true;
+                root.setTimeout(function () {
+                  if (dialog === phoneDialog) close();
+                }, 900);
               }
             })
             .catch(function () {});

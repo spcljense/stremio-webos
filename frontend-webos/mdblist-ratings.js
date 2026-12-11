@@ -58,6 +58,12 @@
     return value.toFixed(places) + "/" + max;
   }
 
+  function reportError(error) {
+    if (root.console && typeof root.console.error === "function") {
+      root.console.error("MDBList ratings update failed:", error);
+    }
+  }
+
   function ensureContainer(rootNode) {
     var container = rootNode.querySelector(".mdblist-ratings");
     if (container) return container;
@@ -141,46 +147,54 @@
     var identity = idFor(meta, item);
     if (!identity) return;
     var key = identity.type + ":" + identity.id;
-    rootNode.setAttribute("data-mdblist-key", key);
-    var container = ensureContainer(rootNode);
-    container.textContent = "";
-    if (active.indexOf(rootNode) < 0) active.push(rootNode);
+    try {
+      rootNode.setAttribute("data-mdblist-key", key);
+      var container = ensureContainer(rootNode);
+      container.textContent = "";
+      if (active.indexOf(rootNode) < 0) active.push(rootNode);
+    } catch (error) {
+      reportError(error);
+      return;
+    }
 
-    hasKey().then(function (enabled) {
-      if (!enabled || rootNode.getAttribute("data-mdblist-key") !== key) return;
-      if (pending[key]) {
-        render(rootNode, identity, pending[key]);
-        return;
-      }
-      if (!inFlight[key]) {
-        var query =
-          "?type=" +
-          encodeURIComponent(identity.type) +
-          "&id=" +
-          encodeURIComponent(identity.id);
-        inFlight[key] = root
-          .fetch("/mdblist/ratings" + query, { cache: "no-store" })
-          .then(function (response) {
-            return response.json().then(function (body) {
-              if (!response.ok)
-                throw new Error(body.error || "rating_lookup_failed");
-              return body;
+    hasKey()
+      .then(function (enabled) {
+        if (!enabled || rootNode.getAttribute("data-mdblist-key") !== key)
+          return;
+        if (pending[key]) {
+          render(rootNode, identity, pending[key]);
+          return;
+        }
+        if (!inFlight[key]) {
+          var query =
+            "?type=" +
+            encodeURIComponent(identity.type) +
+            "&id=" +
+            encodeURIComponent(identity.id);
+          inFlight[key] = root
+            .fetch("/mdblist/ratings" + query, { cache: "no-store" })
+            .then(function (response) {
+              return response.json().then(function (body) {
+                if (!response.ok)
+                  throw new Error(body.error || "rating_lookup_failed");
+                return body;
+              });
+            })
+            .then(function (body) {
+              pending[key] = body.ratings || [];
+              delete inFlight[key];
+              return pending[key];
+            })
+            .catch(function () {
+              delete inFlight[key];
+              return [];
             });
-          })
-          .then(function (body) {
-            pending[key] = body.ratings || [];
-            delete inFlight[key];
-            return pending[key];
-          })
-          .catch(function () {
-            delete inFlight[key];
-            return [];
-          });
-      }
-      inFlight[key].then(function (ratings) {
-        render(rootNode, identity, ratings);
-      });
-    });
+        }
+        return inFlight[key].then(function (ratings) {
+          render(rootNode, identity, ratings);
+        });
+      })
+      .catch(reportError);
   }
 
   function refreshStatus() {
