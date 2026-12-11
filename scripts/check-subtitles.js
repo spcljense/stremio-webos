@@ -74,6 +74,8 @@ assert.ok(appearanceSettings.includes("label: \"Enter key with phone (QR)\""));
 const main = require("fs").readFileSync(require("path").join(__dirname, "../frontend-webos/main.js"), "utf8");
 assert.ok(main.includes("StremioMdblistRatings.update"));
 const launch = require("fs").readFileSync(require("path").join(__dirname, "../service/launch.js"), "utf8");
+assert.ok(launch.includes("var isMutableAsset = ext === '.js' || ext === '.css' || ext === '.wasm';"));
+assert.ok(launch.includes("var cacheControl = isEntry || isMutableAsset ? 'no-cache' : 'max-age=31536000';"));
 assert.ok(launch.includes("lazyStreamingServer.ensure"));
 assert.ok(launch.includes("require('./server.js')"));
 assert.ok(!launch.includes("setImmediate(function() {\n        try {\n            require('./server.js')"));

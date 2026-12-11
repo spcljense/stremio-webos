@@ -109,7 +109,8 @@ function serveStatic(urlPath, req, res, next) {
         var etag = '"' + stat.size.toString(16) + '-' + stat.mtime.getTime().toString(16) + '"';
         var lastMod = stat.mtime.toUTCString();
         var isEntry = path.relative(wwwDir, filePath) === 'index.html';
-        var cacheControl = isEntry ? 'no-cache' : 'max-age=31536000';
+        var isMutableAsset = ext === '.js' || ext === '.css' || ext === '.wasm';
+        var cacheControl = isEntry || isMutableAsset ? 'no-cache' : 'max-age=31536000';
 
         var inm = req.headers['if-none-match'];
         var ims = req.headers['if-modified-since'];
