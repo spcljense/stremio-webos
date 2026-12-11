@@ -662,6 +662,7 @@
                                     label: "NONE",
                                     selected: () => null === w() && null === T(),
                                     onClick: () => {
+                                        window.StremioAudioPreferences && window.StremioAudioPreferences.remember(localStorage, t.state().metaItem, "subtitle", "");
                                         n.setProp("selectedSubtitlesTrackId", null), n.setProp("selectedExtraSubtitlesTrackId", null)
                                     }
                                 }, ...k([...y(v()).map((({
@@ -675,6 +676,8 @@
                                     tag: l,
                                     selected: () => e === w(),
                                     onClick: () => {
+                                        const selectedTrack = (n.state().subtitlesTracks || []).find((track => track.id === e));
+                                        selectedTrack && window.StremioAudioPreferences && window.StremioAudioPreferences.remember(localStorage, t.state().metaItem, "subtitle", selectedTrack.lang);
                                         n.setProp("selectedSubtitlesTrackId", e), n.setProp("selectedExtraSubtitlesTrackId", null), t.updateStream({
                                             subtitleTrack: {
                                                 id: e,
@@ -693,6 +696,8 @@
                                     tag: l,
                                     selected: () => e === T(),
                                     onClick: () => {
+                                        const selectedTrack = (n.state().extraSubtitlesTracks || []).find((track => track.id === e));
+                                        selectedTrack && window.StremioAudioPreferences && window.StremioAudioPreferences.remember(localStorage, t.state().metaItem, "subtitle", selectedTrack.lang);
                                         n.setProp("selectedExtraSubtitlesTrackId", e), n.setProp("selectedSubtitlesTrackId", null), t.updateStream({
                                             subtitleTrack: {
                                                 id: e,
@@ -725,6 +730,30 @@
                                     label: `${p().subtitlesOffset} %`,
                                     onClick: i
                                 }]
+                            }, {
+                                disabled: () => null === Y() && null === C(),
+                                label: "POSITION_FINE_TUNE",
+                                options: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((e => ({
+                                    label: 0 === e ? "0%" : e < 0 ? Math.abs(e) + "% DOWN" : e + "% UP",
+                                    selected: () => (parseInt(localStorage.getItem("stremio-webos-subtitle-position-fine-tune") || "0", 10) || 0) === e,
+                                    onClick: () => {
+                                        localStorage.setItem("stremio-webos-subtitle-position-fine-tune", String(e));
+                                        g({ subtitlesPositionFineTune: e });
+                                        window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(p().subtitlesSize, p().subtitlesOffset);
+                                    }
+                                })))
+                            }, {
+                                disabled: () => null === Y() && null === C(),
+                                label: "SHADOW",
+                                options: ["off", "soft", "strong"].map((e => ({
+                                    label: "off" === e ? "Off" : "soft" === e ? "Soft 1.2 px" : "Strong 1.8 px",
+                                    selected: () => (localStorage.getItem("stremio-webos-subtitle-shadow") || "off") === e,
+                                    onClick: () => {
+                                        localStorage.setItem("stremio-webos-subtitle-shadow", e);
+                                        g({ subtitlesShadow: e });
+                                        window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(p().subtitlesSize, p().subtitlesOffset);
+                                    }
+                                })))
                             }, {
                                 disabled: () => null === L() && null === I(),
                                 label: d("OPACITY"),
@@ -772,6 +801,8 @@
                             label: r,
                             selected: () => n.state().selectedAudioTrackId === e,
                             onClick: () => {
+                                const selectedTrack = (n.state().audioTracks || []).find((track => track.id === e));
+                                selectedTrack && window.StremioAudioPreferences && window.StremioAudioPreferences.remember(localStorage, t.state().metaItem, "audio", selectedTrack.lang);
                                 n.setProp("selectedAudioTrackId", e), t.updateStream({
                                     audioTrack: {
                                         id: e
@@ -1345,7 +1376,8 @@
                         } = T.state(), {
                             transportUrl: o
                         } = A.state();
-                        e && o && C.load({
+                        e && o && (window.__stremioWebOSAudioContext = window.StremioAudioPreferences
+                            ? window.StremioAudioPreferences.context(localStorage, T.state().metaItem, w.settings()) : {}, C.load({
                             platform: n.name,
                             stream: e.stream,
                             autoplay: !0,
@@ -1354,7 +1386,7 @@
                             maxAudioChannels: null,
                             streamingServerURL: o,
                             seriesInfo: r
-                        })
+                        }))
                     }
                 })), (0, o.EH)((() => {
                     nt() && at()
@@ -1368,7 +1400,7 @@
                             subtitlesBackgroundColor: o,
                             subtitlesOpacity: l
                         } = w.settings();
-                        C.setProp("subtitlesOffset", e), C.setProp("subtitlesSize", t), C.setProp("subtitlesTextColor", n), C.setProp("subtitlesOutlineColor", r), C.setProp("subtitlesBackgroundColor", o), C.setProp("subtitlesOpacity", l), C.setProp("extraSubtitlesOffset", e), C.setProp("extraSubtitlesSize", t), C.setProp("extraSubtitlesTextColor", n), C.setProp("extraSubtitlesOutlineColor", r), C.setProp("extraSubtitlesBackgroundColor", o), C.setProp("extraSubtitlesOpacity", l)
+                        C.setProp("subtitlesOffset", e), C.setProp("subtitlesSize", t), window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(t, e), C.setProp("subtitlesTextColor", n), C.setProp("subtitlesOutlineColor", r), C.setProp("subtitlesBackgroundColor", o), C.setProp("subtitlesOpacity", l), C.setProp("extraSubtitlesOffset", e), C.setProp("extraSubtitlesSize", t), C.setProp("extraSubtitlesTextColor", n), C.setProp("extraSubtitlesOutlineColor", r), C.setProp("extraSubtitlesBackgroundColor", o), C.setProp("extraSubtitlesOpacity", l)
                     }
                 })), (0, o.EH)((() => {
                     if (T.loaded() && C.ready() && null !== He()) {
@@ -1390,9 +1422,13 @@
                             streamState: o
                         } = T.state(), l = (e, t) => e.find((({
                             lang: e
-                        }) => b.eo.matches(e, t)));
+                        }) => b.eo.matches(e, t))), audioContext = window.__stremioWebOSAudioContext || {};
                         if (!be())
-                            if (fe()) {
+                            if (audioContext.manualSubtitleLanguage) {
+                                const t = l($e(), audioContext.manualSubtitleLanguage) || l($e(), e),
+                                    n = l(_e(), audioContext.manualSubtitleLanguage) || l(_e(), e);
+                                t ? (C.selectSubtitlesTrack(t), me(!0)) : n && (C.selectExtraSubtitlesTrack(n), me(!0))
+                            } else if (fe()) {
                                 if (e) {
                                     const t = l($e(), e),
                                         n = l(_e(), e);
@@ -1410,7 +1446,10 @@
                             e ? (C.selectSubtitlesTrack(e), ve(!0)) : n && (C.selectExtraSubtitlesTrack(n), ve(!0))
                         }
                         if (!he())
-                            if (null != o && o.audioTrack) {
+                            if (audioContext.manualAudioLanguage) {
+                                const e = l(Ge(), audioContext.manualAudioLanguage);
+                                e && (C.selectAudioTrack(e), ye(!0))
+                            } else if (null != o && o.audioTrack) {
                                 const {
                                     id: e
                                 } = o.audioTrack;

@@ -5,3 +5,6 @@ service/www/
 service/bin/
 backups/
 
+build/
+service/mdblist-key.json
+service/mdblist-key.json.tmp

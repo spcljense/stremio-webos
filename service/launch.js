@@ -5,11 +5,14 @@ process.env.APP_PATH = process.env.APP_PATH || __dirname;
 
 var http = require('http');
 var https = require('https');
+var net = require('net');
 var fs = require('fs');
 var path = require('path');
 var url = require('url');
 var Service = require('webos-service');
 var srtAss = require('./srt-ass.js');
+var mdblist = require('./mdblist.js').createManager({ keyFile: path.join(__dirname, 'mdblist-key.json') });
+var createLazyStreamingServer = require('./streaming-server-lifecycle');
 
 // Dedicated Agent with Keep-Alive to minimize local loopback socket churn
 var proxyAgent = new http.Agent({
@@ -23,6 +26,47 @@ var ready = false;
 var serverPort = null;
 var streamingReady = false;
 var pendingMessages = [];
+var streamingServerLoadRequested = false;
+
+function waitForStreamingServer(done, attempt) {
+    var socket = net.connect(11470, '127.0.0.1');
+    var settled = false;
+    function retry() {
+        if (settled) return;
+        settled = true;
+        try { socket.destroy(); } catch (_) {}
+        if (attempt < 50) return setTimeout(function () {
+            waitForStreamingServer(done, attempt + 1);
+        }, 100);
+        done(new Error('Stremio streaming server did not listen on port 11470.'));
+    }
+    socket.setTimeout(300);
+    socket.once('connect', function () {
+        if (settled) return;
+        settled = true;
+        socket.destroy();
+        done(null);
+    });
+    socket.once('error', retry);
+    socket.once('timeout', retry);
+}
+
+function startStreamingServer(done) {
+    process.env.FFMPEG_BIN = path.join(__dirname, 'bin', 'ffmpeg');
+    process.env.FFPROBE_BIN = path.join(__dirname, 'bin', 'ffprobe');
+    if (!streamingServerLoadRequested) {
+        streamingServerLoadRequested = true;
+        try {
+            require('./server.js');
+        } catch (e) {
+            streamingServerLoadRequested = false;
+            return done(e);
+        }
+    }
+    waitForStreamingServer(done, 0);
+}
+
+var lazyStreamingServer = createLazyStreamingServer(startStreamingServer);
 
 // Keep the service alive indefinitely on webOS
 service.activityManager.create('keepAlive', function() {});
@@ -108,6 +152,19 @@ function serveStatic(urlPath, req, res, next) {
 // Proxies video/API traffic to 127.0.0.1:11470 with backpressure & abort handling
 function proxyToStreaming(req, res, retryCount) {
     retryCount = retryCount || 0;
+
+    if (!streamingReady) {
+        lazyStreamingServer.ensure(function (err) {
+            if (err) {
+                console.error('Could not start Stremio streaming server:', err);
+                if (!res.headersSent) res.writeHead(503, { 'Content-Type': 'text/plain' });
+                return res.end('Streaming server unavailable');
+            }
+            streamingReady = true;
+            proxyToStreaming(req, res, retryCount);
+        });
+        return;
+    }
 
     var forwardHeaders = {};
     for (var key in req.headers) {
@@ -310,7 +367,7 @@ function handleExtSub(req, res) {
             stream.on("end", function() {
                 try {
                     var txt = Buffer.concat(chunks).toString('utf8');
-                    var ass = srtAss.srtToAss(txt, parseInt(q.rx, 10) || 1920, parseInt(q.ry, 10) || 1080);
+                    var ass = srtAss.srtToAss(txt, parseInt(q.rx, 10) || 1920, parseInt(q.ry, 10) || 1080, { sizePercent: q.size, shadow: q.shadow });
                     res.writeHead(200, {
                         'Content-Type': 'text/plain; charset=utf-8',
                         'Cache-Control': 'public, max-age=3600'
@@ -341,7 +398,12 @@ function handleExtSub(req, res) {
 
 // Single server: static files first, then proxy to streaming server
 var server = http.createServer(function(req, res) {
-    var urlPath = req.url.split('?')[0];
+    var parsedUrl = url.parse(req.url, true);
+    var urlPath = parsedUrl.pathname || '/';
+
+    if (urlPath.indexOf('/mdblist/') === 0) {
+        return mdblist.handle(req, res, urlPath, parsedUrl.query || {});
+    }
 
     if (urlPath === '/subtitles.vtt') {
 
@@ -393,13 +455,7 @@ function onHttpServerListening() {
     process.env.FFMPEG_BIN = path.join(__dirname, 'bin', 'ffmpeg');
     process.env.FFPROBE_BIN = path.join(__dirname, 'bin', 'ffprobe');
 
-    setImmediate(function() {
-        try {
-            require('./server.js');
-        } catch (e) {
-            console.error('Failed to load Stremio server.js:', e);
-        }
-    });
+    // Auto mode starts the heavy server only when a request is forwarded to it.
 }
 
 server.on('error', function(err) {

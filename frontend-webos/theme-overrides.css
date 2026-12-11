@@ -1,0 +1,183 @@
+:root {
+    --stremio-app-background: #0f0f0f;
+    --stremio-menu-surface: #212121;
+    --stremio-card-surface: #272727;
+}
+
+html,
+body,
+#root,
+#root > div,
+#root [class*="page-"] {
+    background-color: var(--stremio-app-background) !important;
+}
+
+html.stremio-oled-black {
+    --stremio-app-background: #000000;
+}
+
+/* Sidebar, menus, drawers, dialogs, and popups share one neutral surface. */
+#root .navbar-NNb1c .background-xaXYe,
+#root [class*="menu-"],
+#root [class*="drawer-"],
+#root [class*="dialog-"],
+#root [class*="modal-"],
+#root [class*="popup-"],
+#root [role="dialog"],
+#root .overlay-setting-nlIkp .container-kOFqc {
+    background-color: var(--stremio-menu-surface) !important;
+}
+
+/* Controls, chips, and metadata cards use the raised surface. Focus states keep
+   their existing app accent colors. Poster artwork and subtitle planes remain intact. */
+#root button:not(.profiles-lite-button):not(:disabled):not(:hover):not(:focus),
+#root [class*="button-"]:not(.profiles-lite-button):not([focused]):not([selected]):not(:hover),
+#root [class*="chip-"]:not([focused]):not([selected]):not(:hover),
+#root .streams-ky0iI .stream-rpXLF:not([focused]),
+#root .streams-ky0iI .stream-details-bgXP4 .inner-a1cem,
+#root .item-preview-nq13h .info-container-iIxop,
+#root [class*="description-card"] {
+    background-color: var(--stremio-card-surface) !important;
+}
+
+/* Keep video letterboxing black in both background modes. */
+#root .player-SmYw4 .video-QdC89,
+#root .player-SmYw4 video {
+    background-color: #000000;
+}
+
+/* MDBList source badges intentionally retain each provider's identifying color. */
+.mdblist-ratings {
+    display: flex;
+    flex-flow: row wrap;
+    align-items: center;
+    max-width: 100%;
+    margin-top: 0.35rem;
+}
+
+.mdblist-rating {
+    display: inline-flex;
+    align-items: center;
+    margin: 0.15rem 0.45rem 0.15rem 0;
+    color: rgba(255,255,255,0.9);
+    font-size: 1.05rem;
+    white-space: nowrap;
+}
+
+.mdblist-rating-source {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    padding: 0.15rem 0.4rem;
+    margin-right: 0.3rem;
+    border-radius: 0.25rem;
+    color: #111111;
+    font-size: 0.9rem;
+    font-weight: 700;
+    line-height: 1.15rem;
+    background: #d7d7d7;
+}
+
+.mdblist-rating-source[data-source="imdb"] { background: #f5c518; }
+.mdblist-rating-source[data-source="tomatoes"] { color: #bf2d24; background: #ffffff; }
+.mdblist-rating-source[data-source="popcorn"] { color: #ffffff; background: #c74026; }
+.mdblist-rating-source[data-source="metacritic"] { background: #66cc33; }
+.mdblist-rating-source[data-source="metacriticuser"] { background: #a4d76d; }
+.mdblist-rating-source[data-source="letterboxd"] { color: #ffffff; background: #2cbd67; }
+.mdblist-rating-source[data-source="tmdb"] { color: #ffffff; background: #01b4e4; }
+.mdblist-rating-source[data-source="trakt"] { color: #ffffff; background: #ed1c24; }
+.mdblist-rating-source[data-source="myanimelist"] { color: #ffffff; background: #2e51a2; }
+.mdblist-rating-source[data-source="rogerebert"] { color: #ffffff; background: #a51d24; }
+.mdblist-rating-source[data-source="mdblist"] { color: #ffffff; background: #337ab7; }
+
+.mdblist-rating-source[data-source="tomatoes"]::before {
+    content: "";
+    width: 0.62rem;
+    height: 0.62rem;
+    margin-right: 0.25rem;
+    border-radius: 50%;
+    background: #e83d32;
+}
+.mdblist-rating-source[data-source="tomatoes"]::after {
+    content: "";
+    position: absolute;
+    top: 0.08rem;
+    left: 0.64rem;
+    width: 0.22rem;
+    height: 0.13rem;
+    border-radius: 100% 0;
+    background: #21834a;
+    transform: rotate(-35deg);
+}
+
+html.stremio-oled-black body,
+html.stremio-oled-black #root,
+html.stremio-oled-black #root > div,
+html.stremio-oled-black #root [class*="page-"] {
+    background-color: #000000 !important;
+}
+
+.mdblist-modal-backdrop {
+    position: fixed;
+    z-index: 10000;
+    top: 0;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 2rem;
+    background: rgba(0,0,0,0.78);
+}
+.mdblist-modal {
+    width: 48rem;
+    max-width: 92vw;
+    max-height: 88vh;
+    overflow: auto;
+    padding: 2.5rem;
+    border-radius: 0.8rem;
+    color: rgba(255,255,255,0.95);
+    background: #212121;
+    box-shadow: 0 1rem 5rem rgba(0,0,0,0.65);
+}
+.mdblist-modal h2 { margin: 0 0 1rem; font-size: 2.1rem; }
+.mdblist-modal p { margin: 0.75rem 0; line-height: 1.5; }
+.mdblist-modal-body { display: flex; flex-direction: column; align-items: stretch; }
+.mdblist-key-input {
+    box-sizing: border-box;
+    width: 100%;
+    margin: 1rem 0;
+    padding: 1rem;
+    border: 0.15rem solid rgba(255,255,255,0.35);
+    border-radius: 0.4rem;
+    color: #ffffff;
+    background: #272727;
+    font: inherit;
+}
+.mdblist-modal-actions { display: flex; flex-flow: row wrap; justify-content: flex-end; margin-top: 1rem; }
+.mdblist-modal-button {
+    min-width: 11rem;
+    margin: 0.3rem;
+    padding: 0.8rem 1rem;
+    border: 0.15rem solid transparent;
+    border-radius: 0.35rem;
+    color: #ffffff;
+    background: #272727;
+    font: inherit;
+}
+.mdblist-modal-button.primary { background: #3a3a3a; border-color: rgba(255,255,255,0.45); }
+.mdblist-modal-button[focused],
+.mdblist-modal-button:focus { outline: 0.2rem solid rgba(255,255,255,0.9); }
+.mdblist-modal-status { min-height: 1.5rem; opacity: 0.85; }
+.mdblist-modal-status.error { color: #ff8a80; }
+.mdblist-qr {
+    align-self: center;
+    width: 24rem;
+    height: 24rem;
+    max-width: 65vw;
+    max-height: 48vh;
+    padding: 0.75rem;
+    background: #ffffff;
+}
+.mdblist-pairing-address { word-wrap: break-word; overflow-wrap: break-word; font-size: 1.1rem; color: rgba(255,255,255,0.75); }

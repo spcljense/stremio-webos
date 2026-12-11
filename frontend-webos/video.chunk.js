@@ -18369,24 +18369,21 @@
                     S("buffering"), S("buffered")
                 }, d.onloadedmetadata = function() {
                     if (d.audioTracks && d.audioTracks.length > 0) {
-                        var __prefLang = null;
-                        try { __prefLang = JSON.parse(localStorage.getItem("profile")).settings.audioLanguage; } catch(__e) {}
-                        if (!__prefLang) {
-                            try { __prefLang = (navigator.language || "").substring(0, 2); } catch(__e) {}
+                        var __audioContext = window.__stremioWebOSAudioContext || {};
+                        var __prefLangs = (__audioContext.audioLanguages || []).slice(0);
+                        if (!__prefLangs.length) {
+                            try {
+                                var __profileSettings = JSON.parse(localStorage.getItem("profile")).settings || {};
+                                if (__profileSettings.audioLanguage) __prefLangs.push(__profileSettings.audioLanguage);
+                                if (__profileSettings.secondaryAudioLanguage) __prefLangs.push(__profileSettings.secondaryAudioLanguage);
+                            } catch(__e) {}
                         }
-                        var __prefIdx = -1;
-                        var __lMap = { en:"eng", es:"spa", fr:"fra", de:"deu", it:"ita", pt:"por", ru:"rus", nl:"nld", pl:"pol", ja:"jpn", ko:"kor", zh:"zho", hi:"hin", tr:"tur", ar:"ara", sv:"swe", no:"nor", da:"dan", fi:"fin", el:"ell", cs:"ces", hu:"hun", ro:"ron", he:"heb", uk:"ukr", vi:"vie" };
-                        var __bToT = { fre:"fra", ger:"deu", dut:"nld", chi:"zho", gre:"ell", cze:"ces" };
-                        var __normL = function(l) { if (!l) return ""; l = String(l).toLowerCase().trim(); if (l.length === 2 && __lMap[l]) return __lMap[l]; l = l.slice(0, 3); return __bToT[l] || l; };
-                        var __isComm = function(t) { var s = (((t && t.label)||"") + " " + ((t && t.kind)||"")).toLowerCase(); return s.indexOf("commentary") !== -1 || s.indexOf("description") !== -1 || s.indexOf("audio desc") !== -1 || s.indexOf("director") !== -1; };
-                        if (__prefLang) {
-                            for (var __ai = 0; __ai < d.audioTracks.length; __ai++) {
-                                var __tl = d.audioTracks[__ai].language || "";
-                                if (!__isComm(d.audioTracks[__ai]) && __normL(__tl) === __normL(__prefLang)) {
-                                    __prefIdx = __ai; break;
-                                }
-                            }
+                        if (!__prefLangs.length) {
+                            try { __prefLangs.push((navigator.language || "").substring(0, 2)); } catch(__e) {}
                         }
+                        var __prefIdx = window.StremioAudioPreferences
+                            ? window.StremioAudioPreferences.matchTrackIndex(d.audioTracks, __prefLangs, function(track) { return track.language; }, true)
+                            : -1;
                         if (__prefIdx >= 0) {
                             for (var __aj = 0; __aj < d.audioTracks.length; __aj++) d.audioTracks[__aj].enabled = (__aj === __prefIdx);
                             try {
@@ -20391,7 +20388,7 @@
                     var offset = parseFloat(x);
                     if (!isFinite(offset)) offset = 0;
 
-                    var bottomOffset = Math.max(0, Math.min(95, offset + 3.5));
+                    var fineTune = window.StremioSubtitleStyles ? window.StremioSubtitleStyles.fineTunePercent(localStorage.getItem("stremio-webos-subtitle-position-fine-tune")) : 0; overlay.setAttribute("data-subtitle-base-offset", String(offset)); var bottomOffset = Math.max(0, Math.min(95, Math.max(0, Math.min(95, offset + fineTune)) + 3.5));
                     overlay.style.bottom = bottomOffset + "%";
                     overlay.style.opacity =
                         Math.max(0, Math.min(100,
@@ -20705,17 +20702,18 @@
                             });
                         }
                         // Auto-select preferred audio language from Stremio settings
-                        var prefLang = null;
-                        try { prefLang = JSON.parse(localStorage.getItem("profile")).settings.audioLanguage; } catch(e) {}
-                        var prefIdx = -1;
-                        if (prefLang) {
-                            for (var ai = 0; ai < A.audioTracks.length; ai++) {
-                                var tl = A.audioTracks[ai].language || "";
-                                if (tl === prefLang || tl.substring(0,2) === prefLang.substring(0,2)) {
-                                    prefIdx = ai; break;
-                                }
-                            }
+                        var __embeddedAudioContext = window.__stremioWebOSAudioContext || {};
+                        var __embeddedAudioPrefs = (__embeddedAudioContext.audioLanguages || []).slice(0);
+                        if (!__embeddedAudioPrefs.length) {
+                            try {
+                                var __embeddedSettings = JSON.parse(localStorage.getItem("profile")).settings || {};
+                                if (__embeddedSettings.audioLanguage) __embeddedAudioPrefs.push(__embeddedSettings.audioLanguage);
+                                if (__embeddedSettings.secondaryAudioLanguage) __embeddedAudioPrefs.push(__embeddedSettings.secondaryAudioLanguage);
+                            } catch(e) {}
                         }
+                        var prefIdx = window.StremioAudioPreferences
+                            ? window.StremioAudioPreferences.matchTrackIndex(A.audioTracks, __embeddedAudioPrefs, function(track) { return track.language; }, false)
+                            : -1;
                         if (prefIdx >= 0) {
                             for (var aj = 0; aj < A.audioTracks.length; aj++) A.audioTracks[aj].enabled = (aj === prefIdx);
                             v = "EMBEDDED_" + prefIdx;

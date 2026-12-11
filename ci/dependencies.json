@@ -1,0 +1,27 @@
+{
+  "ffmpeg": {
+    "version": "7.1.6",
+    "archive": "ffmpeg-7.1.6.tar.xz",
+    "url": "https://ffmpeg.org/releases/ffmpeg-7.1.6.tar.xz",
+    "sha256": "d1406dea139dba8b99409d78222272fe25fe30cc5dad7e11c70874f45e4ed17f",
+    "license": "LGPL-2.1-or-later"
+  },
+  "webos_ndk": {
+    "version": "webos-d7ed7ee.6",
+    "assets": {
+      "linux-aarch64": {
+        "archive": "arm-webos-linux-gnueabi_sdk-buildroot_linux-aarch64.tar.bz2",
+        "url": "https://github.com/webosbrew/native-toolchain/releases/download/webos-d7ed7ee.6/arm-webos-linux-gnueabi_sdk-buildroot_linux-aarch64.tar.bz2",
+        "sha256": "45a2d12ff557457d92cde4fddaa77a6f1090fca03adc43bb74397e5e0c379501"
+      }
+    }
+  },
+  "qrcode_generator": {
+    "package": "qrcode-generator",
+    "version": "1.4.4",
+    "file": "frontend-webos/qrcode-generator.js",
+    "sha256": "18ae399f81182bc9de916e9c77b195df20cc58d6f2d55a62b085a299f1bf1780",
+    "source": "https://github.com/kazuhikoarase/qrcode-generator/tree/js1.4.4",
+    "license": "MIT"
+  }
+}

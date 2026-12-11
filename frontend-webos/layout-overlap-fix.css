@@ -49,3 +49,35 @@
 .catalog-Aq3BF .container-RzC7g {
     height: calc(24rem + 1.5em + 2rem) !important;
 }
+
+/* Fill the top preview area with fanart instead of a split grey panel. */
+.item-preview-nq13h .background-container-D9GP9 {
+    display: block !important;
+}
+
+.item-preview-nq13h .background-container-D9GP9 .background-inner-h_eaj {
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    height: 55vh !important;
+}
+
+.item-preview-nq13h .background-inner-720p-Xc9rr {
+    height: 63vh !important;
+}
+
+.item-preview-nq13h .background-container-D9GP9 .gradient-overlay-sYJZ9 {
+    background-image: linear-gradient(
+        0deg,
+        #0c0c10 0%,
+        rgba(12, 12, 16, 0.82) 18%,
+        transparent 58%
+    ) !important;
+}
+
+.item-preview-nq13h .background-container-D9GP9 .background-image-Tlzwm {
+    height: 100% !important;
+    width: 100% !important;
+    object-fit: cover !important;
+    object-position: 50% 35% !important;
+}

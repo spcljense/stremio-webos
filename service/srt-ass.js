@@ -40,19 +40,69 @@ function convText(t) {
     return t.trim();
 }
 
-function assHeader(resX, resY) {
+function assHeader(resX, resY, options) {
     var W = resX && isFinite(resX) ? Math.round(resX) : 1920;
     var H = resY && isFinite(resY) ? Math.round(resY) : 1080;
-    var fs = Math.max(18, Math.round(60 * H / 1080));
-    var ol = Math.max(1, +(3 * H / 1080).toFixed(1));
+    options = options || {};
+    var sizeMap = { 100: 44, 125: 47, 150: 56, 175: 62, 200: 67 };
+    var sizePercent = parseInt(options.sizePercent, 10);
+    var baseSize = sizeMap[sizePercent] || 44;
+    var fs = Math.max(18, +(baseSize * H / 1080).toFixed(2));
+    var ol = Math.max(1, +(2.2 * H / 1080).toFixed(2));
+    var shadowMap = {
+        off: { offset: 0, opacity: 0 },
+        soft: { offset: 1.2, opacity: 107 },
+        strong: { offset: 1.8, opacity: 154 }
+    };
+    var shadowStyle = shadowMap[options.shadow] || shadowMap.off;
+    var shadow = +(shadowStyle.offset * H / 1080).toFixed(2);
+    var backAlpha = 255 - shadowStyle.opacity;
+    var backColour = '&H' + ('0' + backAlpha.toString(16).toUpperCase()).slice(-2) + '000000';
+    var margin = Math.round(W * 0.1875); // 1200 px of wrap width on Native's 1920 px canvas
     var mv = Math.max(10, Math.round(40 * H / 1080));
     return '[Script Info]\nScriptType: v4.00+\nPlayResX: ' + W + '\nPlayResY: ' + H + '\nWrapStyle: 0\nScaledBorderAndShadow: yes\n\n'
         + '[V4+ Styles]\nFormat: Name, Fontname, Fontsize, PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n'
-        + 'Style: Default,Inter,' + fs + ',&H00FFFFFF,&H000000FF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,' + ol + ',0,2,60,60,' + mv + ',1\n\n'
+        + 'Style: Default,Source Sans 3,' + fs + ',&H00FFFFFF,&H000000FF,&H26000000,' + backColour + ',0,0,0,0,100,100,0,0,1,' + ol + ',' + shadow + ',2,' + margin + ',' + margin + ',' + mv + ',1\n\n'
         + '[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n';
 }
 
-function srtToAss(src, resX, resY) {
+function reflowProse(lines) {
+    if (!lines || lines.length <= 2) return lines || [];
+    if (lines.some(function (line) { return /[♫♪]/.test(line); })) return lines;
+    function marked(line) {
+        line = line.trim();
+        return (line.charAt(0) === '[' && line.charAt(line.length - 1) === ']') ||
+            (line.charAt(0) === '(' && line.charAt(line.length - 1) === ')');
+    }
+    function speaker(line) {
+        var value = line.trim();
+        var dash = /^[-–—]\s*\S/.test(value) && !/^[-–—]\s*\d/.test(value);
+        var colon = value.indexOf(':');
+        var name = colon > 0 ? value.slice(0, colon) : '';
+        var named = name.length <= 32 && /[A-Za-z\u00C0-\u024F]/.test(name) && name === name.toUpperCase();
+        return dash || named;
+    }
+    function cjk(char) {
+        if (!char) return false;
+        var cp = char.codePointAt(0);
+        return (cp >= 0x3000 && cp <= 0x30ff) || (cp >= 0x3400 && cp <= 0x9fff) || (cp >= 0x20000 && cp <= 0x323af);
+    }
+    var out = [lines[0]];
+    for (var i = 1; i < lines.length; i += 1) {
+        var before = String(lines[i - 1]).trimEnd();
+        var after = String(lines[i]).trimStart();
+        if (speaker(after) || marked(before) || marked(after)) {
+            out.push(lines[i]);
+        } else {
+            var left = before.charAt(before.length - 1);
+            var right = after.charAt(0);
+            out[out.length - 1] += (cjk(left) && cjk(right) ? '' : ' ') + after;
+        }
+    }
+    return out;
+}
+
+function srtToAss(src, resX, resY, options) {
     if (!src) return '';
     // Strip UTF-8 BOM
     src = src.replace(/^\uFEFF/, '').replace(/^﻿/, '');
@@ -60,10 +110,10 @@ function srtToAss(src, resX, resY) {
     // Keep ASS/SSA timing, positioning and styling, but normalize every
     // declared style to Inter so embedded ASS tracks use the app font too.
     if (/^\s*\[Script Info\]/.test(src) || /\n\s*Dialogue\s*:/.test(src)) {
-        return src.replace(/^(Style:\s*[^,\r\n]+,)[^,\r\n]*/gmi, '$1Inter');
+        return src.replace(/^(Style:\s*[^,\r\n]+,)[^,\r\n]*/gmi, '$1Source Sans 3');
     }
 
-    var head = assHeader(resX, resY);
+    var head = assHeader(resX, resY, options);
     var out = [];
 
     // Normalize line endings to \n
@@ -75,7 +125,7 @@ function srtToAss(src, resX, resY) {
 
     function pushCue() {
         if (!currentCue || !textLines.length) return;
-        var body = convText(textLines.join('\n'));
+        var body = convText(reflowProse(textLines).join('\n'));
         if (body) {
             out.push('Dialogue: 0,' + currentCue.s + ',' + currentCue.e + ',Default,,0,0,0,,' + body);
         }

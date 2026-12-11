@@ -384,6 +384,28 @@
                             })))
                         }]
                     }, {
+                        label: "OLED Black",
+                        icon: "brightness",
+                        options: [{
+                            label: "Off",
+                            selected: () => !window.StremioThemeMode.isOledBlack(),
+                            onClick: () => window.StremioThemeMode.set(false)
+                        }, {
+                            label: "On",
+                            selected: () => window.StremioThemeMode.isOledBlack(),
+                            onClick: () => window.StremioThemeMode.set(true)
+                        }]
+                    }, {
+                        label: "MDBList",
+                        icon: "star",
+                        options: [{
+                            label: "Enter key on TV",
+                            onClick: () => window.StremioMdblistSettings.openManual()
+                        }, {
+                            label: "Enter key with phone (QR)",
+                            onClick: () => window.StremioMdblistSettings.openPhone()
+                        }]
+                    }, {
                         label: "PLAYBACK",
                         icon: "play",
                         options: [{
@@ -444,6 +466,17 @@
                                     })
                                 })))
                             }, {
+                                label: "POSITION_FINE_TUNE",
+                                options: [-5, -4, -3, -2, -1, 0, 1, 2, 3, 4, 5].map((e => ({
+                                    label: 0 === e ? "0%" : e < 0 ? Math.abs(e) + "% DOWN" : e + "% UP",
+                                    selected: () => (parseInt(localStorage.getItem("stremio-webos-subtitle-position-fine-tune") || "0", 10) || 0) === e,
+                                    onClick: () => {
+                                        localStorage.setItem("stremio-webos-subtitle-position-fine-tune", String(e));
+                                        v({ subtitlesPositionFineTune: e });
+                                        window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(b().subtitlesSize, b().subtitlesOffset);
+                                    }
+                                })))
+                            }, {
                                 label: "OPACITY",
                                 options: l.aH.iq.map((e => ({
                                     label: `${e} %`,
@@ -469,6 +502,17 @@
                                     onClick: () => v({
                                         subtitlesOutlineColor: e
                                     })
+                                })))
+                            }, {
+                                label: "SHADOW",
+                                options: ["off", "soft", "strong"].map((e => ({
+                                    label: e.toUpperCase(),
+                                    selected: () => (localStorage.getItem("stremio-webos-subtitle-shadow") || "off") === e,
+                                    onClick: () => {
+                                        localStorage.setItem("stremio-webos-subtitle-shadow", e);
+                                        v({ subtitlesShadow: e });
+                                        window.__stremioApplySubtitleStyle && window.__stremioApplySubtitleStyle(b().subtitlesSize, b().subtitlesOffset);
+                                    }
                                 })))
                             }, {
                                 label: "BACKGROUND_COLOR",
@@ -518,6 +562,17 @@
                                     onClick: () => v({
                                         secondaryAudioLanguage: t
                                     })
+                                })))]
+                            }, {
+                                label: "Anime audio language",
+                                options: [{
+                                    label: "Use default audio language",
+                                    selected: () => !b().animeAudioLanguage,
+                                    onClick: () => v({ animeAudioLanguage: null })
+                                }, ...u.map((({ label: e, code: t }) => ({
+                                    label: e,
+                                    selected: () => b().animeAudioLanguage === t,
+                                    onClick: () => v({ animeAudioLanguage: t })
                                 })))]
                             }]
                         }, {
