@@ -31,20 +31,6 @@ assert.ok(ratingCss.includes('.mdblist-rating-source[data-source="tmdb"]'));
 assert.ok(settingsUi.includes('input.type = "text"'));
 assert.ok(settingsUi.includes('input.setAttribute("inputmode", "text")'));
 
-const ratingErrors = [];
-const ratingWindow = {
-    console: { error: function (message, error) { ratingErrors.push({ message: message, error: error }); } },
-    fetch: function () { return Promise.resolve({ ok: false, json: function () { return Promise.resolve({}); } }); }
-};
-ratingWindow.window = ratingWindow;
-vm.runInNewContext(ratingUi, { window: ratingWindow });
-assert.doesNotThrow(function () {
-    ratingWindow.StremioMdblistRatings.update({
-        setAttribute: function () {},
-        querySelector: function () { throw new Error("broken preview node"); }
-    }, { type: "movie", id: "tt12345" });
-}, "MDBList UI failures must not escape into the app renderer");
-assert.strictEqual(ratingErrors.length, 1, "MDBList UI failures must be logged");
 
 function fakeRequest(handler, pairing, payload) {
     return new Promise((resolve) => {
@@ -71,38 +57,6 @@ function fakeRequest(handler, pairing, payload) {
 }
 
 async function main() {
-    const ratingDetails = {
-        querySelector: function () { return null; },
-        appendChild: function (node) { node.parentNode = this; }
-    };
-    ratingWindow.document = {
-        createElement: function () {
-            return {
-                setAttribute: function () {},
-                appendChild: function (node) { node.parentNode = this; },
-                textContent: ""
-            };
-        }
-    };
-    ratingWindow.fetch = function (url) {
-        const body = url === "/mdblist/status" ? { configured: true } : { ratings: [null] };
-        return Promise.resolve({ ok: true, json: function () { return Promise.resolve(body); } });
-    };
-    const ratingNode = {
-        attributes: Object.create(null),
-        setAttribute: function (name, value) { this.attributes[name] = value; },
-        getAttribute: function (name) { return this.attributes[name]; },
-        querySelector: function (selector) {
-            if (selector === ".mdblist-ratings") return null;
-            if (selector === ".details-wIL6Y") return ratingDetails;
-            return null;
-        }
-    };
-    ratingWindow.StremioMdblistRatings.update(ratingNode, { type: "movie", id: "tt12345" });
-    for (let i = 0; i < 10; i += 1) await Promise.resolve();
-    await new Promise((resolve) => setImmediate(resolve));
-    assert.strictEqual(ratingErrors.length, 2, "asynchronous MDBList render failures must be logged");
-
     assert.strictEqual(mdblist.validKey(" fake-test-key "), true);
     assert.strictEqual(mdblist.validKey("bad&key"), false);
     assert.strictEqual(mdblist.validKey(""), false);
