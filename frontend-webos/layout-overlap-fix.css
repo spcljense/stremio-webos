@@ -3,14 +3,24 @@
     min-height: 0;
 }
 
+.item-preview-nq13h .info-container-iIxop {
+    width: 52rem !important;
+    max-width: 52vw !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border-radius: 0 !important;
+}
+
 .item-preview-nq13h .description-ohb1N {
     flex: 0 0 auto !important;
     display: -webkit-box !important;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 3 !important;
+    width: 100%;
     line-height: 2.3rem !important;
     max-height: 6.9rem;
     overflow: hidden !important;
+    text-shadow: 0 0.12rem 0.35rem rgba(0, 0, 0, 0.95);
 }
 
 .item-preview-nq13h.compact-2Q0Oq .description-ohb1N {

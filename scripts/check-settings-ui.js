@@ -11,10 +11,13 @@ const settings = read("frontend-webos/settings.chunk.js");
 const player = read("frontend-webos/player.chunk.js");
 const main = read("frontend-webos/main.js");
 const themeCss = read("frontend-webos/theme-overrides.css");
+const layoutCss = read("frontend-webos/layout-overlap-fix.css");
 
 assert.strictEqual(count(settings, 'label: "OLED Black"'), 1, "OLED Black must appear once in global settings");
 assert.strictEqual(count(settings, 'label: "MDBList"'), 1, "MDBList must appear once in global settings");
-assert.strictEqual(count(html, 'href="theme-overrides.css?v=2"'), 1, "updated theme stylesheet must load once with a fresh cache key");
+assert.strictEqual(count(html, 'href="theme-overrides.css?v=3"'), 1, "updated theme stylesheet must load once with a fresh cache key");
+assert.ok(!/item-preview-nq13h\s+\.info-container-iIxop[\s\S]*?background-color/.test(themeCss), "preview info must not use the raised card surface");
+assert.ok(/\.item-preview-nq13h\s+\.info-container-iIxop\s*\{[^}]*background:\s*transparent\s*!important/.test(layoutCss), "preview description must sit transparently over fanart");
 assert.strictEqual(count(html, 'src="mdblist-settings.js?v=2"'), 1, "updated MDBList UI must load once with a fresh cache key");
 const modalCss = themeCss.match(/\.mdblist-modal-backdrop\s*\{([\s\S]*?)\}/);
 assert.ok(modalCss, "MDBList modal styles must exist");

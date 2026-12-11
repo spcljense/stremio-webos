@@ -35,7 +35,6 @@ html.stremio-oled-black {
 #root [class*="chip-"]:not([focused]):not([selected]):not(:hover),
 #root .streams-ky0iI .stream-rpXLF:not([focused]),
 #root .streams-ky0iI .stream-details-bgXP4 .inner-a1cem,
-#root .item-preview-nq13h .info-container-iIxop,
 #root [class*="description-card"] {
     background-color: var(--stremio-card-surface) !important;
 }
